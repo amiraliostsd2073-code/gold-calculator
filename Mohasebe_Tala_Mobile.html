@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#111111">
+<title>محاسبه‌گر حرفه‌ای طلا</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101010;color:#f5f5f5;font-family:Tahoma,Arial,sans-serif}
+header{padding:22px 18px;background:linear-gradient(135deg,#242016,#111);border-bottom:1px solid #80651b}
+h1{font-size:23px;color:#e3c15a;margin:0 0 7px}.sub{color:#c8c0a5;font-size:12px}
+main{max-width:680px;margin:auto;padding:14px}.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 14px}
+button,select,input{font:inherit}button{background:#d6b34f;color:#151515;border:0;border-radius:10px;padding:12px 14px;font-weight:bold}
+.tab{background:#292929;color:#eee}.tab.active{background:#d6b34f;color:#111}
+.panel{background:#1b1b1b;border:1px solid #38322a;border-radius:15px;padding:15px;margin-bottom:13px}
+label{display:block;color:#d9c989;font-size:13px;margin:12px 0 5px}
+input,select{width:100%;padding:12px;border-radius:9px;border:1px solid #555;background:#111;color:white}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.result{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid #333}
+.result strong{color:#e4c45c;text-align:left}.total{font-size:20px;color:#f0d477!important}
+.small{font-size:12px;color:#aaa;line-height:1.8}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+button.secondary{background:#333;color:#eee}.hidden{display:none}
+#history div{padding:9px;border-bottom:1px solid #333;font-size:13px}
+</style></head>
+<body>
+<header><h1>◆ محاسبه‌گر حرفه‌ای طلا</h1><div class="sub">خرید و فروش • فاکتور • آب‌شده • دست دوم • سود و زیان</div></header>
+<main>
+<div class="tabs">
+<button class="tab active" data-tab="invoice">فاکتور</button>
+<button class="tab" data-tab="profit">سود معامله</button>
+<button class="tab" data-tab="settings">نرخ و تنظیمات</button>
+<button class="tab" data-tab="historyTab">سوابق</button>
+</div>
+<section id="invoice" class="panel">
+<div class="grid">
+<div><label>قیمت هر گرم ۱۸ عیار</label><input id="price" type="number" value="10000000"></div>
+<div><label>وزن (گرم)</label><input id="weight" type="number" value="5" step="0.001"></div>
+<div><label>عیار</label><select id="carat"><option>18</option><option>24</option><option>17</option><option>14</option><option>750</option><option>995</option></select></div>
+<div><label>واحد نمایش</label><select id="currency"><option>تومان</option><option>ریال</option><option>یورو</option></select></div>
+<div><label>اجرت (%)</label><input id="wage" type="number" value="7" step=".01"></div>
+<div><label>سود فروشنده (%)</label><input id="sellerProfit" type="number" value="7" step=".01"></div>
+<div><label>مالیات (%)</label><input id="tax" type="number" value="10" step=".01"></div>
+<div><label>تخفیف</label><input id="discount" type="number" value="0"></div>
+</div>
+<div id="invoiceResults"></div>
+<div class="actions"><button onclick="saveInvoice()">ذخیره فاکتور</button><button class="secondary" onclick="resetInvoice()">پاک کردن</button></div>
+<p class="small">قیمت ورودی، قیمت هر گرم ۱۸ عیار است. مالیات نمونه روی اجرت و سود محاسبه شده؛ نرخ و پایه مالیاتی را مطابق مقررات روز و نوع فاکتور تنظیم کنید. انتخاب یورو در این نسخه فقط واحد نمایش است و تبدیل ارزی انجام نمی‌دهد.</p>
+</section>
+<section id="profit" class="panel hidden">
+<div class="grid">
+<div><label>قیمت خرید هر گرم</label><input id="buy" type="number" value="9500000"></div>
+<div><label>قیمت فروش هر گرم</label><input id="sell" type="number" value="10000000"></div>
+<div><label>وزن (گرم)</label><input id="pweight" type="number" value="5" step=".001"></div>
+<div><label>هزینه جانبی کل</label><input id="costs" type="number" value="0"></div>
+</div>
+<div id="profitResults"></div>
+<p class="small">سود خالص = ارزش فروش منهای بهای خرید و هزینه‌های جانبی واردشده.</p>
+</section>
+<section id="settings" class="panel hidden">
+<label>آدرس API نرخ طلا (HTTPS و پاسخ JSON دارای فیلد price)</label><input id="api" type="url" placeholder="https://example.com/api/gold">
+<div class="actions"><button onclick="fetchPrice()">دریافت نرخ آنلاین</button></div>
+<p id="apiStatus" class="small">در صورت نبود API معتبر، نرخ را در بخش فاکتور دستی وارد کنید. کلید محرمانه API را داخل فایل عمومی قرار ندهید.</p>
+<label>توضیحات نرخ</label><p class="small">قیمت دریافت‌شده باید قیمت هر گرم طلای ۱۸ عیار و بر حسب تومان باشد. این برنامه به سرویس خاصی متصل نیست.</p>
+</section>
+<section id="historyTab" class="panel hidden"><h3>سوابق ذخیره‌شده</h3><div id="history"></div><button class="secondary" onclick="clearHistory()">پاک کردن سوابق</button></section>
+</main>
+<script>
+const $=id=>document.getElementById(id), val=id=>Math.max(0,Number($(id).value)||0);
+const fmt=n=>new Intl.NumberFormat('fa-IR',{maximumFractionDigits:2}).format(n);
+function row(k,v,total=false){return `<div class="result"><span>${k}</span><strong class="${total?'total':''}">${v}</strong></div>`}
+function calculate(){
+ let base=val('price')*val('weight')*(Number($('carat').value)>24?Number($('carat').value)/1000:Number($('carat').value))/18;
+ let wage=base*val('wage')/100, profit=(base+wage)*val('sellerProfit')/100;
+ let tax=(wage+profit)*val('tax')/100, total=Math.max(0,base+wage+profit+tax-val('discount'));
+ let cur=$('currency').value;
+ $('invoiceResults').innerHTML=row('ارزش خام طلا',fmt(base)+' '+cur)+row('اجرت',fmt(wage)+' '+cur)+row('سود فروشنده',fmt(profit)+' '+cur)+row('مالیات',fmt(tax)+' '+cur)+row('قیمت نهایی',fmt(total)+' '+cur,true)+row('قیمت نهایی هر گرم',fmt(val('weight')?total/val('weight'):0)+' '+cur);
+ return {base,wage,profit,tax,total,cur};
+}
+function calcProfit(){
+ let buy=val('buy')*val('pweight'), sell=val('sell')*val('pweight'), net=sell-buy-val('costs'), pct=buy?net/buy*100:0;
+ $('profitResults').innerHTML=row('بهای خرید',fmt(buy))+row('ارزش فروش',fmt(sell))+row('هزینه جانبی',fmt(val('costs')))+row('سود / زیان خالص',fmt(net)+' تومان',true)+row('درصد بازده',fmt(pct)+'٪');
+}
+function saveInvoice(){let x=calculate(), arr=JSON.parse(localStorage.getItem('goldHistory')||'[]');arr.unshift({date:new Date().toLocaleString('fa-IR'),total:x.total,currency:x.cur,weight:val('weight')});localStorage.setItem('goldHistory',JSON.stringify(arr.slice(0,100)));renderHistory();alert('فاکتور ذخیره شد');}
+function renderHistory(){let a=JSON.parse(localStorage.getItem('goldHistory')||'[]');$('history').innerHTML=a.length?a.map(x=>`<div>${x.date} — وزن ${fmt(x.weight)} گرم — ${fmt(x.total)} ${x.currency}</div>`).join(''):'هنوز سابقه‌ای ذخیره نشده است.'}
+function clearHistory(){if(confirm('سوابق پاک شود؟')){localStorage.removeItem('goldHistory');renderHistory()}}
+function resetInvoice(){['price','weight','wage','sellerProfit','tax','discount'].forEach(id=>$(id).value=0);calculate()}
+async function fetchPrice(){let u=$('api').value.trim();if(!u.startsWith('https://')){$('apiStatus').textContent='لطفاً آدرس HTTPS معتبر وارد کنید.';return} $('apiStatus').textContent='در حال دریافت...';try{let r=await fetch(u),j=await r.json(),p=Number(j.price);if(!r.ok||!p||!isFinite(p))throw Error();$('price').value=p;calculate();$('apiStatus').textContent='نرخ دریافت شد: '+fmt(p)+' تومان'}catch(e){$('apiStatus').textContent='دریافت ناموفق بود؛ API، اینترنت یا CORS را بررسی کنید.'}}
+document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x===b));['invoice','profit','settings','historyTab'].forEach(id=>$(id).classList.toggle('hidden',id!==b.dataset.tab));});
+document.querySelectorAll('input,select').forEach(e=>e.addEventListener('input',()=>{calculate();calcProfit()}));
+calculate();calcProfit();renderHistory();
+</script></body></html>
