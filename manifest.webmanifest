@@ -1,0 +1,12 @@
+{
+  "name": "محاسبه‌گر حرفه‌ای طلا",
+  "short_name": "طلا",
+  "lang": "fa",
+  "dir": "rtl",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#101010",
+  "theme_color": "#101010",
+  "description": "محاسبه قیمت و سود طلا"
+}
